@@ -28,8 +28,8 @@ const Veri = (() => {
       .finally(() => { yenileme = null; });
     return yenileme;
   }
-  async function db(yol, method = 'GET', body) {
-    const v = await cagir('/rest/v1/' + yol, method, body, { Authorization: 'Bearer ' + await jeton(), Prefer: 'return=representation' });
+  async function db(yol, method = 'GET', body, tercih = 'return=representation') {
+    const v = await cagir('/rest/v1/' + yol, method, body, { Authorization: 'Bearer ' + await jeton(), Prefer: tercih });
     return v;
   }
   function duzelt(t) {
@@ -102,5 +102,24 @@ const Veri = (() => {
     }
     if (y.kar) await api('ayar', 'PATCH', { kar: y.kar });
   }
-  return { api, resim, yedekAl, yedekYukle, girisli: () => !!oku() };
+  const rpc = (ad, b) => db('rpc/' + ad, 'POST', b);
+  const parcaAra = q => rpc('parca_ara', { q });
+  const listeler = () => db('liste?select=*&order=tarih.desc');
+  async function listeSil(id) { while (await rpc('liste_temizle', { l: id }) > 0); }
+  async function listeYukle({ ad, tur }, satirlar, ilerle) {
+    const [{ id }] = await db('liste', 'POST', { ad, tur });
+    const PARCA = 1000;
+    for (let i = 0; i < satirlar.length; i += PARCA) {
+      const dilim = satirlar.slice(i, i + PARCA).map(s => ({ ...s, liste_id: id }));
+      for (let d = 0; ; d++) {
+        try { await db('parca', 'POST', dilim, 'return=minimal'); break; }
+        // Yalnız sunucunun açıkça reddettiği istek tekrarlanır; kopan bağlantıda çift kayıt olmasın diye durulur
+        catch (e) { if (d >= 3 || ![429, 503].includes(e.kod)) throw e; await new Promise(r => setTimeout(r, 1500 * (d + 1))); }
+      }
+      ilerle(Math.min(i + PARCA, satirlar.length));
+    }
+    const eski = await rpc('liste_bitir', { l: id });
+    for (const e of eski) await listeSil(e);
+  }
+  return { parcaAra, listeler, listeSil, listeYukle, api, resim, yedekAl, yedekYukle, girisli: () => !!oku() };
 })();
