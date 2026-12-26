@@ -1,0 +1,5 @@
+*.json
+!manifest.json
+*.sqlite*
+*.csv
+.DS_Store

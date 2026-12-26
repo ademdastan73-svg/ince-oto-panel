@@ -1,0 +1,48 @@
+:root{--zemin:#f3f4f1;--kart:#fff;--yazi:#1b211e;--soluk:#5f6963;--cizgi:#d9ddd8;--ana:#17352c;--ana2:#1c7a4f;--uyari:#a34a12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--zemin);color:var(--yazi);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:auto;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--cizgi);background:var(--kart);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.ana,a.ana{background:var(--ana2);border-color:var(--ana2);color:#fff;font-weight:600}
+a.ana{display:block;text-align:center;text-decoration:none;padding:12px;border-radius:8px}
+:focus-visible{outline:3px solid #6fb893;outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--cizgi);border-radius:8px;background:#fff}
+textarea{min-height:88px;resize:vertical}
+label{display:block;margin:12px 0;color:var(--soluk);font-size:14px}
+label>*{margin-top:4px;color:var(--yazi);font-size:16px}
+header{background:var(--ana);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;gap:10px;align-items:center}
+header h1{font-size:19px;margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+header button{background:transparent;border-color:#ffffff55;color:#fff}
+.ic{padding:16px}
+.giris{max-width:380px;margin:12vh auto 0;padding:20px}
+.giris h1{font-size:24px;margin:0 0 4px}
+.giris button{width:100%;margin-top:8px}
+.soluk{color:var(--soluk)}.hata{color:var(--uyari);font-weight:600;min-height:24px}
+.sekme{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;scrollbar-width:none}
+.sekme button{white-space:nowrap;flex:none}.sekme .secili{background:var(--ana);color:#fff;border-color:var(--ana)}
+.liste{list-style:none;margin:0;padding:0;background:var(--kart);border-block:1px solid var(--cizgi)}
+.liste button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--cizgi);border-radius:0;padding:13px 16px;background:none}
+.ust{display:flex;justify-content:space-between;gap:12px}
+.ust b{min-width:0;overflow-wrap:anywhere}
+.durum{font-size:13px;font-weight:600;color:var(--ana2);white-space:nowrap}.durum.dikkat{color:var(--uyari)}
+.ozet{font-size:14px;color:var(--soluk);overflow-wrap:anywhere}
+section{background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:14px 0 2px}
+.mesaj{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.fiyat{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--cizgi)}
+.fiyat div{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}.fiyat b{white-space:nowrap}
+.fiyat button{padding:4px 12px}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.aksiyon{display:flex;gap:8px;margin-top:10px}.aksiyon>*{flex:1}
+.bos{padding:36px 16px;text-align:center;color:var(--soluk)}
+summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}
+.hata:empty{margin:0;min-height:0}
+.ic a:not(.ana){color:var(--ana2)}
+.kucuk{float:left;width:52px;height:52px;object-fit:cover;border-radius:6px;margin-right:12px;background:var(--zemin)}
+.liste button::after{content:"";display:block;clear:both}
+.fotolar{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+figure{margin:0}figure img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border:1px solid var(--cizgi);border-radius:8px}
+figcaption{font-size:13px;margin:4px 0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+a.ana+button{width:100%;margin-top:8px}
