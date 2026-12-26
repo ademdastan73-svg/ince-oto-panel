@@ -109,15 +109,19 @@ const Veri = (() => {
   async function listeYukle({ ad, tur }, satirlar, ilerle) {
     const [{ id }] = await db('liste', 'POST', { ad, tur });
     const PARCA = 1000;
-    for (let i = 0; i < satirlar.length; i += PARCA) {
-      const dilim = satirlar.slice(i, i + PARCA).map(s => ({ ...s, liste_id: id }));
-      for (let d = 0; ; d++) {
-        try { await db('parca', 'POST', dilim, 'return=minimal'); break; }
-        // Yalnız sunucunun açıkça reddettiği istek tekrarlanır; kopan bağlantıda çift kayıt olmasın diye durulur
-        catch (e) { if (d >= 3 || ![429, 503].includes(e.kod)) throw e; await new Promise(r => setTimeout(r, 1500 * (d + 1))); }
+    let sira = 0, biten = 0, dur = false;
+    const isci = async () => {
+      while (!dur && sira < satirlar.length) {
+        const dilim = satirlar.slice(sira, sira += PARCA).map(s => ({ ...s, liste_id: id }));
+        for (let d = 0; ; d++) {
+          try { await db('parca', 'POST', dilim, 'return=minimal'); break; }
+          // Yalnız sunucunun açıkça reddettiği istek tekrarlanır; kopan bağlantıda çift kayıt olmasın diye durulur
+          catch (e) { if (d >= 3 || ![429, 503].includes(e.kod)) { dur = true; throw e; } await new Promise(r => setTimeout(r, 1500 * (d + 1))); }
+        }
+        ilerle(biten += dilim.length);
       }
-      ilerle(Math.min(i + PARCA, satirlar.length));
-    }
+    };
+    await Promise.all([isci(), isci(), isci(), isci()]);
     const eski = await rpc('liste_bitir', { l: id });
     for (const e of eski) await listeSil(e);
   }
