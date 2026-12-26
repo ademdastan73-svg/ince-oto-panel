@@ -21,7 +21,7 @@ create table public.fiyat(
   id bigint generated always as identity primary key,
   talep_id bigint not null references public.talep(id) on delete cascade,
   tur text not null check (tur in ('orijinal','yan','cikma')), tutar numeric not null check (tutar > 0),
-  satici text not null default '', link text not null default '' check (link = '' or link ~* '^https?://'), aciklama text not null default '');
+  satici text not null default '', link text not null default '' check (link = '' or link ~* '^https?://'), aciklama text not null default '', tarih timestamptz not null default now());
 create table public.foto(
   id bigint generated always as identity primary key,
   talep_id bigint not null references public.talep(id) on delete cascade,

@@ -151,6 +151,7 @@ function detay(id) {
     kaydet('/foto', 'POST', { veri: v });
   } });
 
+  const eski = bulunanlar(t.kod || ne(t), t.id).length;
   ekran({ baslik: t.ad || tel(t.telefon), geri: () => { acik = null; liste(); }, sag: h('a', { className: 'tus', href: 'tel:+' + t.telefon }, 'Ara') }, hata,
     h('section', {}, h('h2', {}, t.parca || 'Parça belli değil'), h('p', { className: 'soluk' }, [t.arac, t.kod].filter(Boolean).join(' · ') || 'Araç bilgisi yok'),
       t.mesaj && h('p', { className: 'mesaj' }, t.mesaj), t.notlar && h('p', { className: 'soluk satirli' }, t.notlar),
@@ -158,20 +159,39 @@ function detay(id) {
     h('section', {}, h('h2', {}, 'Fiyat'),
       satirlar.some(Boolean) ? satirlar : h('p', { className: 'soluk' }, 'Henüz fiyat yok.'),
       satirlar.some(Boolean) && !kar && h('p', { className: 'soluk' }, "Ayarlar'a kâr oranını yaz, satış fiyatı kendiliğinden dolsun."),
-      h('button', { className: 'genis', onclick: () => parcalar(t) }, 'Parça listesinde ara'),
+      (t.kod || ne(t)) && [h('p', { className: 'soluk' }, 'İnternette ara:'), magazalar(t.kod || ne(t))],
+      h('button', { className: 'genis', onclick: () => parcalar(t) }, eski ? `Daha önce bulunan (${eski})` : 'Başka kelimeyle ara'),
       t.fiyatlar.length > 0 && h('details', {}, h('summary', {}, `Satıcılar (${t.fiyatlar.length})`), t.fiyatlar.map(f => h('div', { className: 'fiyat' },
         h('div', {}, h('b', {}, tl(f.tutar)), ' ', TUR[f.tur], h('br'), f.link ? h('a', { href: f.link, target: '_blank', rel: 'noopener noreferrer' }, f.satici || 'Satıcı') : f.satici, f.aciklama && h('div', { className: 'soluk' }, f.aciklama)),
         h('button', { 'aria-label': `${f.satici || TUR[f.tur]} fiyatını sil`, onclick: () => confirm('Bu fiyat silinsin mi?') && kaydet('/fiyat/' + f.id, 'DELETE') }, 'Sil')))),
-      h('details', {}, h('summary', {}, 'Elle fiyat ekle'), h('form', { onsubmit: e => {
+      h('details', { open: !t.fiyatlar.length }, h('summary', {}, 'Bulduğun fiyatı ekle'), h('form', { onsubmit: e => {
         e.preventDefault(); const n = sayi(fp.value);
-        n ? kaydet('/fiyat', 'POST', { tur: ft.value, tutar: n, satici: fs.value, link: fl.value }) : hata.textContent = 'Fiyatı TL olarak yaz.';
-      } }, h('div', { className: 'iki' }, h('label', {}, 'Tür', ft), h('label', {}, 'Alış (TL)', fp)), h('label', {}, 'Satıcı', fs), h('label', {}, 'Link', fl), h('button', {}, 'Fiyatı ekle')))),
+        n ? kaydet('/fiyat', 'POST', { tur: ft.value, tutar: n, satici: fs.value.trim() || siteAdi(fl.value), link: fl.value.trim() }) : hata.textContent = 'Fiyatı TL olarak yaz.';
+      } }, h('div', { className: 'iki' }, h('label', {}, 'Tür', ft), h('label', {}, 'Alış (TL)', fp)), h('label', {}, 'Ürün linki', fl), h('label', {}, 'Satıcı (boşsa linkten yazılır)', fs), h('button', {}, 'Fiyatı ekle')))),
     h('section', {}, h('h2', {}, 'Resim'), h('div', { className: 'fotolar' }, t.fotolar.map(f => h('figure', {}, resim(f.id, { alt: t.parca || 'Ürün resmi' }),
       h('figcaption', { className: 'soluk' }, f.ornek && 'Örnek resim. ', f.link ? h('a', { href: f.link, target: '_blank', rel: 'noopener noreferrer' }, f.kaynak || 'Kaynak') : f.kaynak),
       h('button', { onclick: () => confirm('Bu resim silinsin mi?') && kaydet('/foto/' + f.id, 'DELETE') }, 'Sil'))),
       h('label', { className: 'ekle' }, 'Resim ekle', dosya))),
     h('section', {}, h('details', {}, h('summary', {}, 'Gidecek mesaj'), metin), h('details', {}, h('summary', {}, 'Müşteri bilgileri'), bilgi)));
   kok.append(h('div', { className: 'alt' }, wa, resimli));
+}
+
+// İnternet mağazalarında tek tuşla arama. Bulunan fiyat elle eklenir ve sonraki müşteriler için aranabilir olur.
+const MAGAZA = [
+  ['Google', q => 'https://www.google.com/search?q=' + q], ['Akakçe', q => 'https://www.akakce.com/arama/?q=' + q],
+  ['Trendyol', q => 'https://www.trendyol.com/sr?q=' + q], ['Hepsiburada', q => 'https://www.hepsiburada.com/ara?q=' + q],
+  ['N11', q => 'https://www.n11.com/arama?q=' + q],
+];
+const magazalar = sorgu => h('div', { className: 'magaza' }, MAGAZA.map(([a, f]) =>
+  h('a', { className: 'tus', href: f(encodeURIComponent(sorgu.trim())), target: '_blank', rel: 'noopener noreferrer' }, a)));
+const siteAdi = l => { try { return new URL(l).hostname.replace(/^(www|m|ty)\./, ''); } catch { return ''; } };
+const duz = s => String(s || '').replace(/[İIı]/g, 'i').toLocaleLowerCase('tr').replace(/[şğüöç]/g, c => ({ ş: 's', ğ: 'g', ü: 'u', ö: 'o', ç: 'c' })[c]);
+function bulunanlar(q, haric) {
+  const kelime = duz(q).split(/\s+/).filter(Boolean), kod = duz(q).replace(/[^a-z0-9]/g, '');
+  if (kod.length < 2) return [];
+  return veri.filter(t => t.id !== haric).flatMap(t => t.fiyatlar.map(f => ({ t, f, m: duz([t.arac, t.parca, t.kod, f.satici, f.aciklama].join(' ')) })))
+    .filter(({ m, t }) => kelime.every(k => m.includes(k)) || (kod.length >= 6 && /\d{4}/.test(kod) && duz(t.kod).replace(/[^a-z0-9]/g, '').includes(kod)))
+    .map(({ t, f }) => ({ ad: ne(t), marka: '', kod: t.kod, arac: f.aciklama, oem: '', fiyat: f.tutar, tur: f.tur, liste: f.satici || 'Satıcı yazılmamış', tarih: f.tarih, link: f.link }));
 }
 
 // Parça listesinde arama. Müşteriden gelindiyse seçilen parça o müşteriye eklenir.
@@ -184,31 +204,32 @@ function parcalar(t) {
   const bul = async () => {
     const no = ++sira;
     hata.textContent = '';
+    net.replaceChildren(...(parcaSorgu.trim().length < 2 ? [] : [magazalar(parcaSorgu)]));
     if (parcaSorgu.trim().length < 2) return sonuc.replaceChildren();
     try {
-      const l = await Veri.parcaAra(parcaSorgu);
+      const l = [...bulunanlar(parcaSorgu, t?.id), ...await Veri.parcaAra(parcaSorgu)].sort((a, b) => a.fiyat - b.fiyat);
       if (no !== sira) return;
       sonuc.replaceChildren(...l.map(p => h('li', { className: 'parca' }, h('span', { className: 'orta' }, h('b', {}, p.ad || p.kod),
         h('span', { className: 'soluk' }, [p.marka, p.kod, p.arac].filter(Boolean).join(' · ')), p.oem && h('span', { className: 'soluk' }, 'OEM ' + p.oem),
-        h('span', { className: 'soluk' }, `${TUR[p.tur]} · ${p.liste} · ${new Date(p.tarih).toLocaleDateString('tr-TR')}`)),
+        h('span', { className: 'soluk' }, `${TUR[p.tur]} · ${new Date(p.tarih).toLocaleDateString('tr-TR')} · `, p.link ? h('a', { href: p.link, target: '_blank', rel: 'noopener noreferrer' }, p.liste) : p.liste)),
         h('span', { className: 'tutar' }, h('b', {}, tl(p.fiyat)), kar > 0 && h('span', { className: 'soluk' }, 'Satış ' + tl(karli(p.fiyat))),
           t && h('button', { className: 'ana', onclick: async e => {
             e.target.disabled = true;
             try {
-              const y = await api(`talepler/${t.id}/fiyat`, 'POST', { tur: p.tur, tutar: p.fiyat, satici: p.liste, aciklama: [p.marka, p.ad, p.kod].filter(Boolean).join(' ').slice(0, 300) });
+              const y = await api(`talepler/${t.id}/fiyat`, 'POST', { tur: p.tur, tutar: p.fiyat, satici: p.liste, link: p.link || '', aciklama: (p.link !== undefined ? p.arac : [p.marka, p.ad, p.kod].filter(Boolean).join(' ')).slice(0, 300) });
               veri = veri.map(x => x.id === t.id ? y : x); detay(t.id); scrollTo(0, 0);
             } catch (x) { hata.textContent = x.message; e.target.disabled = false; }
           } }, 'Seç')))));
-      if (!l.length) sonuc.replaceChildren(h('li', { className: 'bos' }, 'Listelerde bulunamadı. Daha kısa yaz veya parça kodunu dene.'));
+      if (!l.length) sonuc.replaceChildren(h('li', { className: 'bos' }, 'Daha önce bulunmamış. Yukarıdan internette ara.'));
     } catch (x) { if (no === sira) hata.textContent = x.kod === 401 ? (basla(), '') : 'Arama yapılamadı. Tekrar dene.'; }
   };
   const kutu = h('input', { type: 'search', placeholder: 'Parça adı, araç veya kod', 'aria-label': 'Parça ara', value: parcaSorgu, oninput: () => { parcaSorgu = kutu.value; clearTimeout(bekle); bekle = setTimeout(bul, 350); } });
-  const listeler = h('div', {});
+  const listeler = h('div', {}), net = h('div', {});
   ekran(t ? { baslik: 'Parça seç', geri: () => detay(t.id) } : { baslik: 'Parçalar', sekme: 'Parçalar', sag: h('button', { onclick: listeEkle }, 'Liste yükle') },
-    kutu, hata, sonuc, listeler);
+    kutu, net, hata, sonuc, listeler);
   if (parcaSorgu) bul();
   if (!t) Veri.listeler().then(l => listeler.replaceChildren(h('section', {}, h('h2', {}, 'Yüklü listeler'),
-    !l.length && h('p', { className: 'soluk' }, 'Henüz liste yok. Toptancından Excel fiyat listesi iste, "Liste yükle"den ekle.'),
+    !l.length && h('p', { className: 'soluk' }, 'Excel listesi yok. Müşterilere eklediğin fiyatlar burada kendiliğinden aranır.'),
     l.map(x => h('div', { className: 'fiyat' }, h('div', {}, h('b', {}, x.ad), h('div', { className: 'soluk' }, x.hazir ? `${TUR[x.tur]} · ${x.adet.toLocaleString('tr-TR')} parça · ${new Date(x.tarih).toLocaleDateString('tr-TR')}` : 'Yarım kaldı, sil ve yeniden yükle')),
       h('button', { 'aria-label': x.ad + ' listesini sil', onclick: async e => {
         if (!confirm(`${x.ad} listesi silinsin mi?`)) return;
